@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 
-from report.report_schema import ChangedFile, ChangedLine
+from schema import ChangedFile, ChangedLine
 
 
 HUNK_RE = re.compile(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")

@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 from app.config import DEFAULT_CONFIG
-from report.report_schema import Evidence, RiskResult
+from report.report_schema import RiskResult
+from schema import Evidence
 
 
 def score_evidence(evidence: Evidence) -> RiskResult:

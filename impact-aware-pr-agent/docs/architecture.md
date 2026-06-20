@@ -120,19 +120,32 @@ Responsibility:
 
 * 提取修改函数
 * 提取修改类
+* 提取修改方法
+* 判断 diff 修改行落在哪个实体范围内
 
-Current:
+V1:
 
 ```text
-Regex
+Regex over changed diff lines
+```
+
+V1.1:
+
+```text
+Python AST lineno/end_lineno range matching
 ```
 
 Future:
 
 ```text
-Tree-sitter
-AST
+Tree-sitter for multi-language parsing
 ```
+
+Note:
+
+When a changed line is inside both a class and a method, the extractor returns
+the most specific entity, usually `ClassName.method_name`, to avoid duplicate
+evidence for the same changed line.
 
 ---
 
@@ -229,6 +242,35 @@ Impact-Aware PR Review Report
 
 ---
 
+## 3.8 Call Graph Builder
+
+Path:
+
+```text
+impact/call_graph_builder.py
+```
+
+Responsibility:
+
+* 扫描 Python 函数和方法定义
+* 提取函数体内的直接调用关系
+* 建立 caller -> callee 边
+* 为 changed entity 查询直接 callers 和 callees
+
+Current:
+
+```text
+Python AST direct call graph
+```
+
+Limitations:
+
+* 不做跨模块 import 绑定解析
+* 不做复杂对象类型推断
+* 暂不构建跨层级传播路径
+
+---
+
 # 4. Data Flow（数据流）
 
 ```text
@@ -290,9 +332,10 @@ HIGH
 
 Current MVP:
 
-* 使用 Regex 提取函数
+* 使用 Python AST 提取 Python 函数、类和方法
+* 使用 Python AST 构建最小直接调用图
 * 文本搜索引用
-* 无调用图
+* 无完整调用图传播分析
 * 无 GitHub API
 * 无 LangGraph
 * 无 LLM
@@ -305,6 +348,7 @@ Current MVP:
 ## V1 MVP
 
 * Local Diff
+* Regex entity extraction
 * Impact Analysis
 * Risk Scoring
 * Markdown Report
@@ -317,22 +361,50 @@ DONE
 
 ---
 
-## V2 AST-based Analysis
+## V1.1 AST-based Analysis
+
+* Python AST
+* function/class/method extraction
+* changed-line-to-entity range matching
+
+Status:
+
+```text
+DONE
+```
+
+---
+
+## V2 Multi-language Analysis
 
 Planned:
 
-* Python AST
 * Tree-sitter
-* 更准确的实体提取
+* 多语言实体提取
+* 更准确的结构化解析
 
 ---
 
 ## V3 Call Graph
 
-Planned:
+Status:
+
+```text
+DONE
+```
 
 * 构建调用图
-* 影响传播分析
+* 查询 changed entity 的直接 callers
+* 查询 changed entity 内部直接 callees
+
+---
+
+## V3.1 Impact Propagation
+
+Planned:
+
+* 多跳影响传播分析
+* 更准确的 import 和对象类型解析
 
 ---
 

@@ -17,8 +17,9 @@ def render_markdown_report(report: ReviewReport) -> str:
 
     if report.changed_entities:
         for entity in report.changed_entities:
+            end_line = f"-{entity.end_line_number}" if entity.end_line_number else ""
             lines.append(
-                f"- `{entity.entity_type}` `{entity.name}` in `{entity.file_path}:{entity.line_number}`"
+                f"- `{entity.entity_type}` `{entity.name}` in `{entity.file_path}:{entity.line_number}{end_line}`"
             )
     else:
         lines.append("- No Python functions/classes detected in changed lines.")
@@ -30,6 +31,29 @@ def render_markdown_report(report: ReviewReport) -> str:
             lines.append(f"- `{evidence.changed_entity.name}` referenced by: {', '.join(reference_files)}")
         else:
             lines.append(f"- `{evidence.changed_entity.name}` has no references found in repository text search.")
+
+    lines.extend(["", "## Call Graph"])
+    if report.call_graph:
+        for result in report.call_graph:
+            lines.append(f"### `{result.changed_entity.name}`")
+            lines.append("")
+            lines.append("Called by:")
+            if result.callers:
+                for edge in result.callers:
+                    lines.append(f"- `{edge.caller}` in `{edge.caller_file}:{edge.line_number}`")
+            else:
+                lines.append("- No direct callers found.")
+
+            lines.append("")
+            lines.append("Calls:")
+            if result.callees:
+                for edge in result.callees:
+                    callee_file = f" in `{edge.callee_file}`" if edge.callee_file else ""
+                    lines.append(f"- `{edge.callee}`{callee_file} from `{edge.caller_file}:{edge.line_number}`")
+            else:
+                lines.append("- No direct callees found.")
+    else:
+        lines.append("- No call graph information available.")
 
     lines.extend(["", "## Evidence"])
     for evidence in report.evidence:

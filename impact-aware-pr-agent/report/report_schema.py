@@ -2,41 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-
-@dataclass
-class ChangedLine:
-    line_number: int
-    content: str
-
-
-@dataclass
-class ChangedFile:
-    path: str
-    changed_lines: list[ChangedLine] = field(default_factory=list)
-
-
-@dataclass(frozen=True)
-class ChangedEntity:
-    name: str
-    entity_type: str
-    file_path: str
-    line_number: int
-
-
-@dataclass(frozen=True)
-class Reference:
-    file_path: str
-    line_number: int
-    line: str
-
-
-@dataclass
-class Evidence:
-    changed_entity: ChangedEntity
-    changed_file: str
-    referenced_by: list[Reference]
-    related_tests: list[str]
-    missing_test_warning: bool
+from schema import ChangedEntity, ChangedFile, Evidence
 
 
 @dataclass(frozen=True)
@@ -46,9 +12,28 @@ class RiskResult:
     risk_level: str
 
 
+@dataclass(frozen=True)
+class CallGraphEdge:
+    caller: str
+    callee: str
+    caller_file: str
+    callee_file: str | None
+    line_number: int
+    confidence: float
+    relation_type: str = "call"
+
+
+@dataclass
+class CallGraphResult:
+    changed_entity: ChangedEntity
+    callers: list[CallGraphEdge]
+    callees: list[CallGraphEdge]
+
+
 @dataclass
 class ReviewReport:
     changed_files: list[ChangedFile]
     changed_entities: list[ChangedEntity]
     evidence: list[Evidence]
     risks: list[RiskResult]
+    call_graph: list[CallGraphResult] = field(default_factory=list)

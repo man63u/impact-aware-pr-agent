@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from report.report_schema import ChangedEntity, Evidence, Reference
+from schema import ChangedEntity, Evidence, Reference
 
 
 def build_evidence(
@@ -14,11 +14,17 @@ def build_evidence(
         related_tests = related_tests_by_file.get(entity.file_path, [])
         evidence_items.append(
             Evidence(
+                evidence_type="legacy",
+                title=f"Legacy evidence for {entity.name}",
                 changed_entity=entity,
                 changed_file=entity.file_path,
                 referenced_by=references_by_entity.get(entity.name, []),
                 related_tests=related_tests,
                 missing_test_warning=len(related_tests) == 0,
+                severity="medium",
+                confidence=0.5,
+                reason="",
+                source="legacy",
             )
         )
 
