@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from report.report_schema import ReviewReport
+from schema import CollectorRoute
 
 
 def render_markdown_report(report: ReviewReport) -> str:
@@ -11,9 +12,9 @@ def render_markdown_report(report: ReviewReport) -> str:
         f"- Changed files: {len(report.changed_files)}",
         f"- Changed entities: {len(report.changed_entities)}",
         f"- Evidence items: {len(report.evidence)}",
-        "",
-        "## Changed Entities",
     ]
+    _append_router_decision(lines, report.router_routes)
+    lines.extend(["", "## Changed Entities"])
 
     if report.changed_entities:
         for entity in report.changed_entities:
@@ -58,7 +59,7 @@ def render_markdown_report(report: ReviewReport) -> str:
     lines.extend(["", "## Evidence"])
     for evidence in report.evidence:
         lines.append(f"### `{evidence.changed_entity.name}`")
-        lines.append(f"- Changed file: `{evidence.changed_file}`")
+        lines.append(f"- Changed file: `{evidence.changed_file}` (source: `{evidence.source}`)")
         if evidence.referenced_by:
             lines.append("- References:")
             for reference in evidence.referenced_by[:10]:
@@ -94,3 +95,24 @@ def render_markdown_report(report: ReviewReport) -> str:
         lines.append("- Expand diff/entity extraction when non-Python or non-symbol changes need review.")
 
     return "\n".join(lines).rstrip() + "\n"
+
+
+def _append_router_decision(lines: list[str], routes: list[CollectorRoute]) -> None:
+    lines.extend(["", "## Router Decision"])
+
+    if not routes:
+        lines.append("- No router decision available.")
+        return
+
+    for route in routes:
+        status = "enabled" if route.enabled else "disabled"
+        lines.append(f"- `{route.collector_name}`: {status}")
+
+        if route.enabled:
+            for signal in route.matched_signals[:10]:
+                lines.append(f"  - {signal}")
+            extra_count = len(route.matched_signals) - 10
+            if extra_count > 0:
+                lines.append(f"  - ... and {extra_count} more signals")
+        else:
+            lines.append(f"  - skip reason: {route.skip_reason}")

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from schema import ChangedEntity, ChangedFile, Evidence
+from schema import ChangedEntity, ChangedFile, CollectorRoute, Evidence
 
 
 @dataclass(frozen=True)
@@ -37,3 +37,4 @@ class ReviewReport:
     evidence: list[Evidence]
     risks: list[RiskResult]
     call_graph: list[CallGraphResult] = field(default_factory=list)
+    router_routes: list[CollectorRoute] = field(default_factory=list)

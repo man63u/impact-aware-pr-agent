@@ -44,3 +44,20 @@ class Evidence:
     confidence: float
     reason: str
     source: str
+
+
+@dataclass(frozen=True)
+class CollectorRoute:
+    collector_name: str
+    enabled: bool
+    matched_signals: list[str] = field(default_factory=list)
+    skip_reason: str = ""
+
+
+@dataclass(frozen=True)
+class RouterDecision:
+    routes: list[CollectorRoute]
+
+    @property
+    def collectors_to_run(self) -> list[str]:
+        return [route.collector_name for route in self.routes if route.enabled]

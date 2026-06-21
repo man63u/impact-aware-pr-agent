@@ -34,7 +34,12 @@ def test_basic_flow_generates_report_and_missing_test_risk(tmp_path):
     assert report.changed_entities[0].end_line_number == 2
     assert report.call_graph[0].changed_entity.name == "calculate_price"
     assert report.evidence[0].missing_test_warning is True
-    assert report.risks[0].risk_score >= 40
+    assert [evidence.source for evidence in report.evidence] == [
+        "legacy",
+        "high_risk_domain_collector",
+    ]
+    assert [risk.changed_entity.name for risk in report.risks] == ["calculate_price"]
+    assert report.risks[0].risk_score == 65
 
 
 def test_ast_extractor_identifies_top_level_function_from_body_change(tmp_path):

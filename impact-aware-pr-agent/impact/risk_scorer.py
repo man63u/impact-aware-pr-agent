@@ -1,27 +1,59 @@
 from __future__ import annotations
 
-from app.config import DEFAULT_CONFIG
 from report.report_schema import RiskResult
-from schema import Evidence
+from schema import ChangedEntity, Evidence
 
 
-def score_evidence(evidence: Evidence) -> RiskResult:
-    score = 0
-    score += len({reference.file_path for reference in evidence.referenced_by}) * 10
+SEVERITY_WEIGHTS = {"high": 50, "medium": 25, "low": 10}
 
-    if evidence.missing_test_warning:
-        score += 30
 
-    path_lower = evidence.changed_file.lower()
-    if any(keyword in path_lower for keyword in DEFAULT_CONFIG.high_risk_path_keywords):
-        score += 30
+def score_entities(evidence_items: list[Evidence]) -> list[RiskResult]:
+    """Score each changed entity once by aggregating all evidence for it."""
+    results: list[RiskResult] = []
 
-    score = min(score, 100)
-    return RiskResult(
-        changed_entity=evidence.changed_entity,
-        risk_score=score,
-        risk_level=_risk_level(score),
+    for entity, entity_evidence in _group_by_entity(evidence_items).items():
+        score = _score_entity_evidence(entity_evidence)
+        results.append(
+            RiskResult(
+                changed_entity=entity,
+                risk_score=score,
+                risk_level=_risk_level(score),
+            )
+        )
+
+    return results
+
+
+def _group_by_entity(evidence_items: list[Evidence]) -> dict[ChangedEntity, list[Evidence]]:
+    grouped: dict[ChangedEntity, list[Evidence]] = {}
+
+    for evidence in evidence_items:
+        grouped.setdefault(evidence.changed_entity, []).append(evidence)
+
+    return grouped
+
+
+def _score_entity_evidence(evidence_items: list[Evidence]) -> int:
+    total = 0.0
+    legacy_evidence = next(
+        (evidence for evidence in evidence_items if evidence.source == "legacy"),
+        None,
     )
+
+    if legacy_evidence is not None:
+        referenced_file_count = len(
+            {reference.file_path for reference in legacy_evidence.referenced_by}
+        )
+        total += min(referenced_file_count * 10, 40)
+        if legacy_evidence.missing_test_warning:
+            total += 20
+
+    for evidence in evidence_items:
+        if evidence.source == "legacy":
+            continue
+        total += SEVERITY_WEIGHTS.get(evidence.severity, 0) * evidence.confidence
+
+    return min(round(total), 100)
 
 
 def _risk_level(score: int) -> str:
