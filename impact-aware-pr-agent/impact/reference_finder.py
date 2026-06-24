@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import ast
 from pathlib import Path
 
@@ -29,10 +30,13 @@ def find_references(entity: ChangedEntity, repo_root: Path) -> list[Reference]:
         rel_path = path.relative_to(repo_root).as_posix()
         lines = source.splitlines()
         is_defining_file = rel_path == entity.file_path
+        imported_names = _extract_from_imports(tree)
 
         for node in ast.walk(tree):
             line_number = _matched_usage_line(node, simple_name)
             if line_number is None:
+                continue
+            if not _matches_entity_binding(node, simple_name, entity.file_path, imported_names):
                 continue
             if is_defining_file and _within_definition(entity, line_number):
                 continue
@@ -46,6 +50,39 @@ def find_references(entity: ChangedEntity, repo_root: Path) -> list[Reference]:
             )
 
     return references
+
+
+async def find_references_async(
+    entity: ChangedEntity,
+    repo_root: Path,
+) -> list[Reference]:
+    return await asyncio.to_thread(find_references, entity, repo_root)
+
+
+def _extract_from_imports(tree: ast.Module) -> dict[str, tuple[str, str]]:
+    """Map local names from ``from module import name`` to a likely file path."""
+    imports: dict[str, tuple[str, str]] = {}
+    for node in tree.body:
+        if not isinstance(node, ast.ImportFrom) or node.level or not node.module:
+            continue
+        module_path = f"{node.module.replace('.', '/')}.py"
+        for alias in node.names:
+            if alias.name != "*":
+                imports[alias.asname or alias.name] = (module_path, alias.name)
+    return imports
+
+
+def _matches_entity_binding(
+    node: ast.AST,
+    simple_name: str,
+    entity_file_path: str,
+    imported_names: dict[str, tuple[str, str]],
+) -> bool:
+    """Exclude a name usage that is explicitly imported from another file."""
+    if not isinstance(node, ast.Name) or node.id != simple_name:
+        return True
+    imported_target = imported_names.get(node.id)
+    return imported_target is None or imported_target == (entity_file_path, simple_name)
 
 
 def _matched_usage_line(node: ast.AST, simple_name: str) -> int | None:
