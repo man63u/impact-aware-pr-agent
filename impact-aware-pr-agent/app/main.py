@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
 from impact.call_graph_builder import find_call_graph_for_entity
 from impact.diff_parser import parse_diff
@@ -15,10 +17,28 @@ from impact.risk_scorer import score_entities
 from impact.signal_rules import find_high_risk_files, find_test_coverage_gaps
 from impact.test_coverage_collector import collect_test_coverage_evidence
 from report.markdown_renderer import render_markdown_report
-from report.report_schema import ReviewReport
+from report.report_schema import ReviewReport, RiskResult
+
+try:
+    from impact.llm_reviewer import review_entity
+except ImportError:
+    review_entity = None
 
 
-def generate_review_report(diff_text: str, repo_root: Path | None = None) -> ReviewReport:
+class NullReviewerClient:
+    """Placeholder client that lets reviewer code use its fallback path."""
+
+    def review(self, *args: Any, **kwargs: Any) -> Any:
+        raise RuntimeError("LLM review client is not configured.")
+
+
+def generate_review_report(
+    diff_text: str,
+    repo_root: Path | None = None,
+    *,
+    enable_llm_review: bool = False,
+    reviewer_client: Any | None = None,
+) -> ReviewReport:
     repo_root = repo_root or Path.cwd()
 
     changed_files = parse_diff(diff_text)
@@ -75,14 +95,73 @@ def generate_review_report(diff_text: str, repo_root: Path | None = None) -> Rev
     call_graph_results = [
         find_call_graph_for_entity(entity, repo_root) for entity in changed_entities
     ] if "call_graph" in collectors_to_run else []
+    review_comments = (
+        _build_review_comments(
+            risk_results=risk_results,
+            evidence_items=evidence_items,
+            client=reviewer_client or NullReviewerClient(),
+            repo_root=repo_root,
+        )
+        if enable_llm_review
+        else []
+    )
 
-    return ReviewReport(
+    report = ReviewReport(
         changed_files=changed_files,
         changed_entities=changed_entities,
         evidence=evidence_items,
         risks=risk_results,
         call_graph=call_graph_results,
         router_routes=decision.routes,
+    )
+    report.review_comments = review_comments
+    return report
+
+
+def _build_review_comments(
+    *,
+    risk_results: list[RiskResult],
+    evidence_items: list[Any],
+    client: Any,
+    repo_root: Path,
+) -> list[Any]:
+    review_comments: list[Any] = []
+
+    for risk_result in risk_results:
+        entity = risk_result.changed_entity
+        entity_evidence = [
+            evidence for evidence in evidence_items if evidence.changed_entity == entity
+        ]
+        if risk_result.risk_level == "low":
+            review_comments.append(_make_review_comment("skipped_low_risk", risk_result))
+            continue
+
+        if review_entity is None:
+            review_comments.append(_make_review_comment("fallback", risk_result))
+            continue
+
+        try:
+            comment = review_entity(
+                entity,
+                entity_evidence,
+                risk_result,
+                client,
+                max_retries=1,
+                repo_root=repo_root,
+                known_call_graph_names=None,
+            )
+        except Exception:
+            comment = _make_review_comment("fallback", risk_result)
+        review_comments.append(comment)
+
+    return review_comments
+
+
+def _make_review_comment(source: str, risk_result: RiskResult) -> Any:
+    return SimpleNamespace(
+        source=source,
+        changed_entity=risk_result.changed_entity,
+        risk_result=risk_result,
     )
 
 
@@ -94,11 +173,20 @@ def main() -> None:
         default=".",
         help="Repository root used for reference and related-test discovery.",
     )
+    parser.add_argument(
+        "--enable-llm-review",
+        action="store_true",
+        help="Enable LLM-backed review comments. Disabled by default to avoid API calls.",
+    )
     args = parser.parse_args()
 
     diff_path = Path(args.diff_file)
     diff_text = diff_path.read_text(encoding="utf-8")
-    report = generate_review_report(diff_text=diff_text, repo_root=Path(args.repo_root))
+    report = generate_review_report(
+        diff_text=diff_text,
+        repo_root=Path(args.repo_root),
+        enable_llm_review=args.enable_llm_review,
+    )
     print(render_markdown_report(report))
 
 
