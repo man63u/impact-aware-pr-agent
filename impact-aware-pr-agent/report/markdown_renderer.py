@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+from collections import Counter
+
 from report.report_schema import ReviewReport
 from schema import CollectorRoute
+
+COMMENT_SOURCES = ("llm", "fallback", "skipped_low_risk")
 
 
 def render_markdown_report(report: ReviewReport) -> str:
@@ -94,6 +98,8 @@ def render_markdown_report(report: ReviewReport) -> str:
     if not report.evidence:
         lines.append("- Expand diff/entity extraction when non-Python or non-symbol changes need review.")
 
+    _append_review_comment_source_distribution(lines, report)
+
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -116,3 +122,14 @@ def _append_router_decision(lines: list[str], routes: list[CollectorRoute]) -> N
                 lines.append(f"  - ... and {extra_count} more signals")
         else:
             lines.append(f"  - skip reason: {route.skip_reason}")
+
+
+def _append_review_comment_source_distribution(lines: list[str], report: ReviewReport) -> None:
+    source_counts = Counter(
+        comment.source
+        for comment in getattr(report, "review_comments", [])
+    )
+
+    lines.extend(["", "## LLM Comment Source Distribution"])
+    for source in COMMENT_SOURCES:
+        lines.append(f"- {source}: {source_counts[source]}")
