@@ -43,24 +43,23 @@ benchmark/
 | `002_payment_related_test_not_modified` | A changed payment source file has a related test, but the diff does not modify that test. | Contractual: pass. Verifies test-coverage evidence. |
 | `003_utils_with_test_modified` | A changed utility source file and its related test are both included in the diff. | Contractual: pass. Verifies no test-coverage gap and low risk. |
 | `004_docs_only` | The diff changes only documentation. | Contractual: pass. Verifies Python analysis collectors are skipped. |
-| `005_duplicate_function_names` | Different files define the same function name; only one definition changes. | Allowed failure. Records the current same-name ambiguity in reference and call-graph behavior. |
+| `005_duplicate_function_names` | Different files define the same function name; only one definition changes. | Contractual: pass. Verifies `from ... import ...` bindings keep references and direct callers file-aware. |
 
-The first four cases are contractual behavior and should pass. Case
-`005_duplicate_function_names` is intentionally marked with `allow_failure`:
-its failure is retained in the result output as a known limitation rather than
-being treated as a behavior change to fix in this benchmark-only baseline.
+All five cases are contractual behavior and should pass. The harness still
+supports `allow_failure: true` for a future known limitation: such a failure is
+retained in the result output instead of silently being treated as a pass.
 
 ## Current baseline
 
 ```text
 5 total
-4 passed
-1 allowed failure
+5 passed
+0 allowed failures
 ```
 
-The allowed failure demonstrates that a caller for another same-named function
-can be attributed to the changed entity. This is documented for visibility;
-the benchmark does not alter the underlying analysis.
+Case `005_duplicate_function_names` previously exposed a same-name ambiguity.
+The current baseline resolves explicit `from ... import ...` bindings to the
+target file before reference and direct-caller attribution.
 
 ## Running the benchmark
 

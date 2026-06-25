@@ -1,0 +1,7 @@
+{
+  "case_id": "001_payment_missing_test",
+  "expected_entities": [{"name": "calculate_price", "type": "function", "file": "src/payment.py"}],
+  "expected_routes_enabled": ["legacy_python_analysis", "call_graph", "high_risk_domain"],
+  "expected_evidence_sources": ["legacy", "high_risk_domain_collector"],
+  "expected_risk_level": "medium"
+}

@@ -1,0 +1,7 @@
+{
+  "case_id": "002_payment_related_test_not_modified",
+  "expected_entities": [{"name": "calculate_price", "type": "function", "file": "src/payment.py"}],
+  "expected_routes_enabled": ["legacy_python_analysis", "call_graph", "test_coverage", "high_risk_domain"],
+  "expected_evidence_sources": ["legacy", "test_coverage_collector", "high_risk_domain_collector"],
+  "expected_risk_level": "high"
+}

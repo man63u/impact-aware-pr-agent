@@ -1,0 +1,7 @@
+diff --git a/src/left.py b/src/left.py
+--- a/src/left.py
++++ b/src/left.py
+@@ -1,2 +1,2 @@
+ def process(value):
+-    return value
++    return value + 1

@@ -1,0 +1,15 @@
+diff --git a/src/utils.py b/src/utils.py
+--- a/src/utils.py
++++ b/src/utils.py
+@@ -1,2 +1,2 @@
+ def normalize_name(value):
+-    return value
++    return value.strip().lower()
+diff --git a/tests/test_utils.py b/tests/test_utils.py
+--- a/tests/test_utils.py
++++ b/tests/test_utils.py
+@@ -2,3 +2,3 @@
+ 
+ def test_normalize_name():
+-    assert normalize_name(" A ") == " A "
++    assert normalize_name(" A ") == "a"

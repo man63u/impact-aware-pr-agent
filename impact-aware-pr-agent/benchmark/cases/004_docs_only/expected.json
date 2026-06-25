@@ -1,0 +1,7 @@
+{
+  "case_id": "004_docs_only",
+  "expected_entities": [],
+  "expected_routes_enabled": [],
+  "expected_evidence_sources": [],
+  "expected_risk_level": "none"
+}

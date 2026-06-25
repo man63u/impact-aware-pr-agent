@@ -1,0 +1,7 @@
+{
+  "case_id": "003_utils_with_test_modified",
+  "expected_entities": [{"name": "normalize_name", "type": "function", "file": "src/utils.py"}],
+  "expected_routes_enabled": ["legacy_python_analysis", "call_graph"],
+  "expected_evidence_sources": ["legacy"],
+  "expected_risk_level": "low"
+}

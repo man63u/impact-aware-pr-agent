@@ -1,0 +1,7 @@
+diff --git a/src/payment.py b/src/payment.py
+--- a/src/payment.py
++++ b/src/payment.py
+@@ -1,2 +1,2 @@
+ def calculate_price(amount):
+-    return amount
++    return amount * 2

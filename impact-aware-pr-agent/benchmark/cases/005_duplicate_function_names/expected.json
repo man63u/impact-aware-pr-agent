@@ -1,0 +1,8 @@
+{
+  "case_id": "005_duplicate_function_names",
+  "expected_entities": [{"name": "process", "type": "function", "file": "src/left.py"}],
+  "expected_routes_enabled": ["legacy_python_analysis", "call_graph"],
+  "expected_evidence_sources": ["legacy"],
+  "expected_risk_level": "low",
+  "expected_direct_callers": [{"caller": "run_left", "file": "src/left_consumer.py"}]
+}
