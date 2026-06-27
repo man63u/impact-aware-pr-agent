@@ -3,7 +3,7 @@ name = "impact-aware-pr-agent"
 version = "0.1.0"
 description = "MVP impact-aware local diff review agent."
 requires-python = ">=3.11"
-dependencies = []
+dependencies = ["httpx>=0.24.0"]
 
 [build-system]
 requires = ["setuptools>=68"]
